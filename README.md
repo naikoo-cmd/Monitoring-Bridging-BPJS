@@ -1,47 +1,37 @@
 # BPJS Bridging Monitor (BBM)
 
-**Use your preferred IDE**
+Dashboard Realtime Monitor Bridging BPJS Kesehatan dengan visualisasi Real-Time Bar History, Uptime tracking, and Latency analytics.
 
-If you want to work locally using your own IDE, you can clone this repo and run. 
+**Author**: Nico ([nicoaramy.com](https://nicoaramy.com))  
+**Website**: [https://nicoaramy.com](https://nicoaramy.com)
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+---
 
-Follow these steps:
+## Fitur Utama
+
+- **Real-Time API Monitor Bar History**: Status bar riwayat per-menit / real-time ping history (seperti status bar Datadog / Better Stack).
+- **Endpoint Status Cards**: Dilengkapi mini bar latency history per masing-masing endpoint BPJS.
+- **Auto Health Check & Ping**: Monitoring otomatis dengan interval waktu yang dapat diatur (10s, 30s, 60s).
+- **Interactive Endpoint Inspector & Tester**: Uji coba request langsung ke server BPJS dengan parameter dinamis.
+- **Credentials Vault**: Penyimpanan aman ConsID, SecretKey, dan UserKey di localStorage browser.
+- **Modern Cyber / Clean UI**: Tampilan modern dengan mode gelap / terang, kartu metrik KPI, dan visualisasi status yang intuitif.
+
+## Tech Stack
+
+- **Framework**: Vite + React 18 + TypeScript
+- **Styling**: Tailwind CSS + Shadcn UI
+- **Icons**: Lucide React
+- **State & Query**: TanStack Query v5
+
+## Cara Menjalankan
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone https://github.com/basoro/bbm.git
+# 1. Install dependencies
+npm install
 
-# Step 2: Navigate to the project directory.
-cd bbm
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# 2. Jalankan development server
 npm run dev
+
+# 3. Build untuk produksi
+npm run build
 ```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS

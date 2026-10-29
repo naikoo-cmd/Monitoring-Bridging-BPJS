@@ -8,6 +8,14 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    proxy: {
+      '/bpjs-api': {
+        target: 'https://apijkn.bpjs-kesehatan.go.id',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/bpjs-api/, ''),
+      },
+    },
   },
   plugins: [
     react(),
