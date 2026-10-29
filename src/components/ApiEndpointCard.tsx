@@ -209,7 +209,7 @@ export default function ApiEndpointCard({
                             }`}
                           />
                         </TooltipTrigger>
-                        <TooltipContent side="top" className="text-[11px] p-2 bg-slate-900 text-slate-100 border-slate-700">
+                        <TooltipContent side="top" sideOffset={8} avoidCollisions={true} className="text-[11px] p-2 bg-slate-900 text-slate-100 border-slate-700 shadow-xl rounded-lg pointer-events-none z-[9999]">
                           <div className="font-mono font-semibold">{pt.value} ms</div>
                           <div className="text-[10px] text-slate-400">{isError ? "Error" : "Connected"}</div>
                         </TooltipContent>

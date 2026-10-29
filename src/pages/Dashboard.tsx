@@ -128,11 +128,68 @@ const INITIAL_ENDPOINTS: ApiEndpoint[] = [
   },
 ];
 
+const STORAGE_KEYS = {
+  HISTORY: "bpjs_monitor_history",
+  ENDPOINTS: "bpjs_monitor_endpoints",
+  INTERVAL: "bpjs_monitor_interval",
+};
+
 const Dashboard = () => {
-  const [endpoints, setEndpoints] = useState<ApiEndpoint[]>(INITIAL_ENDPOINTS);
-  const [historyData, setHistoryData] = useState<PingDataPoint[]>([]);
+  // Load endpoints from localStorage if available, merging with INITIAL_ENDPOINTS
+  const [endpoints, setEndpoints] = useState<ApiEndpoint[]>(() => {
+    if (typeof window === "undefined") return INITIAL_ENDPOINTS;
+    const saved = localStorage.getItem(STORAGE_KEYS.ENDPOINTS);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return INITIAL_ENDPOINTS.map((init) => {
+            const found = parsed.find((p: ApiEndpoint) => p.id === init.id);
+            if (found) {
+              return {
+                ...init,
+                ...found,
+                lastUpdate: found.lastUpdate ? new Date(found.lastUpdate) : undefined,
+              };
+            }
+            return init;
+          });
+        }
+      } catch {
+        return INITIAL_ENDPOINTS;
+      }
+    }
+    return INITIAL_ENDPOINTS;
+  });
+
+  // Load history data points from localStorage
+  const [historyData, setHistoryData] = useState<PingDataPoint[]>(() => {
+    if (typeof window === "undefined") return [];
+    const saved = localStorage.getItem(STORAGE_KEYS.HISTORY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  });
+
   const [isPaused, setIsPaused] = useState(false);
-  const [autoInterval, setAutoInterval] = useState<number>(30); // in seconds, 0 = off
+
+  // Load autoInterval from localStorage (defaults to 10s)
+  const [autoInterval, setAutoInterval] = useState<number>(() => {
+    if (typeof window === "undefined") return 10;
+    const saved = localStorage.getItem(STORAGE_KEYS.INTERVAL);
+    if (saved !== null) {
+      const parsed = Number(saved);
+      return isNaN(parsed) ? 10 : parsed;
+    }
+    return 10;
+  });
+
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "connected" | "issues">("all");
   const [categoryFilter, setCategoryFilter] = useState<"all" | "peserta" | "referensi" | "pelayanan">("all");
@@ -155,6 +212,45 @@ const Dashboard = () => {
 
   const { toast } = useToast();
 
+  // Persist historyData to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyData));
+    } catch {
+      // ignore storage quota error
+    }
+  }, [historyData]);
+
+  // Persist endpoints to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.ENDPOINTS, JSON.stringify(endpoints));
+    } catch {
+      // ignore storage quota error
+    }
+  }, [endpoints]);
+
+  // Persist autoInterval preference
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.INTERVAL, autoInterval.toString());
+    } catch {
+      // ignore
+    }
+  }, [autoInterval]);
+
+  // Clear persisted history data
+  const handleClearHistory = useCallback(() => {
+    localStorage.removeItem(STORAGE_KEYS.HISTORY);
+    localStorage.removeItem(STORAGE_KEYS.ENDPOINTS);
+    setHistoryData([]);
+    setEndpoints(INITIAL_ENDPOINTS);
+    toast({
+      title: "Riwayat Direset",
+      description: "Seluruh data riwayat pengujian berhasil dibersihkan.",
+    });
+  }, [toast]);
+
   // Load and sync credentials status from localStorage
   const checkCredentials = useCallback(() => {
     const saved = localStorage.getItem("bpjs_credentials");
@@ -176,9 +272,8 @@ const Dashboard = () => {
   // When credentials are cleared, reset state to idle
   const handleCredentialsCleared = useCallback(() => {
     setHasCredentials(false);
-    setHistoryData([]);
-    setEndpoints(INITIAL_ENDPOINTS);
-  }, []);
+    handleClearHistory();
+  }, [handleClearHistory]);
 
   // Real execution of a single endpoint check
   const handleCheckConnection = useCallback(
@@ -379,12 +474,12 @@ const Dashboard = () => {
         <div className="container mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
           {/* Logo & Brand */}
           <div className="flex items-center gap-3">
-            <div className="relative p-2.5 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-500/20">
-              <ShieldCheck className="h-6 w-6" />
+            <div className="relative p-2 rounded-xl bg-muted/60 border border-border/80 shadow-sm flex items-center justify-center">
+              <img src="/favicon.svg" alt="BPJS Bridging Monitor Logo" className="h-7 w-7 object-contain" />
               {hasCredentials && (
                 <span className="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                 </span>
               )}
             </div>
@@ -588,6 +683,7 @@ const Dashboard = () => {
                 onChange={(e) => setAutoInterval(Number(e.target.value))}
                 className="bg-muted text-[11px] rounded px-1.5 py-0.5 border border-border/70 text-foreground font-mono disabled:opacity-50"
               >
+                <option value={5}>5 detik</option>
                 <option value={10}>10 detik</option>
                 <option value={30}>30 detik</option>
                 <option value={60}>60 detik</option>
@@ -604,6 +700,7 @@ const Dashboard = () => {
             isPaused={isPaused}
             hasCredentials={hasCredentials}
             onTogglePause={() => setIsPaused(!isPaused)}
+            onClearHistory={handleClearHistory}
             onManualPing={() => {
               if (!hasCredentials) {
                 toast({

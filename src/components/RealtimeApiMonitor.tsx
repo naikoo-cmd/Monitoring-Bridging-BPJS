@@ -16,6 +16,7 @@ import {
   Zap,
   AlertTriangle,
   ServerOff,
+  Trash2,
 } from "lucide-react";
 
 export interface PingDataPoint {
@@ -35,6 +36,7 @@ interface RealtimeApiMonitorProps {
   hasCredentials?: boolean;
   onTogglePause: () => void;
   onManualPing: () => void;
+  onClearHistory?: () => void;
   isLoadingPing?: boolean;
 }
 
@@ -44,6 +46,7 @@ export default function RealtimeApiMonitor({
   hasCredentials = true,
   onTogglePause,
   onManualPing,
+  onClearHistory,
   isLoadingPing = false,
 }: RealtimeApiMonitorProps) {
   const [activeTab, setActiveTab] = useState<"history-bars" | "latency-bars" | "stream-log">("history-bars");
@@ -193,6 +196,20 @@ export default function RealtimeApiMonitor({
               </Button>
             )}
 
+            {/* Clear History Button */}
+            {onClearHistory && data.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onClearHistory}
+                className="h-8 px-2 text-xs text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10"
+                title="Bersihkan riwayat monitoring yang tersimpan"
+              >
+                <Trash2 className="h-3.5 w-3.5 sm:mr-1" />
+                <span className="hidden sm:inline">Reset</span>
+              </Button>
+            )}
+
             {/* Manual Ping */}
             <Button
               variant="default"
@@ -327,9 +344,14 @@ export default function RealtimeApiMonitor({
             </div>
 
             {/* The History Bar Container */}
-            <div className="p-4 rounded-xl bg-muted/20 border border-border/70 relative min-h-[90px] flex flex-col justify-center">
+            <div className="p-4 rounded-xl bg-muted/20 border border-border/70 relative min-h-[90px] flex flex-col justify-center overflow-visible">
+              {/* Realtime sweep beam animation */}
+              {hasCredentials && data.length > 0 && !isPaused && (
+                <div className="absolute inset-0 live-sweep rounded-xl pointer-events-none" />
+              )}
+
               {data.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-4 text-center">
+                <div className="flex flex-col items-center justify-center py-4 text-center relative z-10">
                   <ServerOff className="h-7 w-7 text-muted-foreground/60 mb-2" />
                   <p className="text-xs font-medium text-foreground">
                     Belum Ada Data Riwayat Monitoring
@@ -343,7 +365,7 @@ export default function RealtimeApiMonitor({
               ) : (
                 <>
                   <TooltipProvider delayDuration={0}>
-                    <div className="flex items-center gap-1 sm:gap-1.5 h-16 w-full overflow-hidden select-none">
+                    <div className="flex items-center gap-1 sm:gap-1.5 h-16 w-full select-none relative z-10">
                       {data.map((point, index) => {
                         const isLast = index === data.length - 1;
                         return (
@@ -352,12 +374,12 @@ export default function RealtimeApiMonitor({
                               <div
                                 onMouseEnter={() => setHoveredPoint(point)}
                                 onMouseLeave={() => setHoveredPoint(null)}
-                                className={`flex-1 h-full rounded-md transition-all duration-150 cursor-pointer relative group flex items-end justify-center ${getBarColor(
+                                className={`flex-1 h-full rounded-md transition-all duration-300 cursor-pointer relative group flex items-end justify-center ${getBarColor(
                                   point
-                                )} hover:scale-y-110 hover:brightness-125`}
+                                )} hover:scale-y-110 hover:brightness-125 hover:z-20`}
                               >
                                 <div
-                                  className="w-full bg-black/20 rounded-t-sm"
+                                  className="w-full bg-black/20 rounded-t-sm transition-all duration-300"
                                   style={{
                                     height: `${Math.max(
                                       15,
@@ -366,16 +388,20 @@ export default function RealtimeApiMonitor({
                                   }}
                                 />
                                 {isLast && !isPaused && (
-                                  <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 flex h-2 w-2">
+                                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 flex h-3 w-3 pointer-events-none z-30">
                                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 shadow-[0_0_8px_#10b981]"></span>
                                   </span>
                                 )}
                               </div>
                             </TooltipTrigger>
                             <TooltipContent
                               side="top"
-                              className="p-3 bg-slate-900 text-slate-100 border border-slate-700 shadow-xl rounded-xl"
+                              align="center"
+                              sideOffset={14}
+                              avoidCollisions={true}
+                              collisionPadding={16}
+                              className="p-3 bg-slate-900/95 backdrop-blur-md text-slate-100 border border-slate-700/80 shadow-2xl rounded-xl z-[9999] pointer-events-none animate-in fade-in-0 zoom-in-95 duration-150"
                             >
                               <div className="space-y-1 font-sans text-xs">
                                 <div className="flex items-center justify-between gap-4 border-b border-slate-700/80 pb-1.5">
